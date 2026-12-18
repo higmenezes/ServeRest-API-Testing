@@ -1,0 +1,6 @@
+pytest
+pytest-playwright
+pydantic
+faker
+ruff
+pytest-xdist
