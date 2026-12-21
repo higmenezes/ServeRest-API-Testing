@@ -14,9 +14,9 @@ from src.models import (
 from tests.helpers import assert_status, register_created_user_id
 
 
+# ===== Testes positivos =====
 @pytest.mark.positive
 @pytest.mark.smoke
-@pytest.mark.regression
 def test_create_valid_user_returns_201_and_schema(
     users_client: UsersApiClient,
     user_factory: UserFactory,
@@ -38,7 +38,6 @@ def test_create_valid_user_returns_201_and_schema(
 
 @pytest.mark.positive
 @pytest.mark.smoke
-@pytest.mark.regression
 def test_get_created_user_returns_200_and_schema(
     users_client: UsersApiClient,
     created_user: tuple[dict[str, object], CreateUserResponse],
@@ -61,7 +60,6 @@ def test_get_created_user_returns_200_and_schema(
 
 @pytest.mark.positive
 @pytest.mark.smoke
-@pytest.mark.regression
 def test_delete_created_user_returns_200_and_message(
     users_client: UsersApiClient,
     created_user: tuple[dict[str, object], CreateUserResponse],
@@ -78,8 +76,8 @@ def test_delete_created_user_returns_200_and_message(
     assert body.message == "Registro excluído com sucesso"
 
 
+# ===== Testes negativos =====
 @pytest.mark.negative
-@pytest.mark.regression
 def test_get_deleted_user_returns_400_not_found(
     users_client: UsersApiClient,
     created_user: tuple[dict[str, object], CreateUserResponse],
@@ -99,7 +97,6 @@ def test_get_deleted_user_returns_400_not_found(
 
 
 @pytest.mark.negative
-@pytest.mark.regression
 def test_create_duplicate_email_returns_400_and_message(
     users_client: UsersApiClient,
     user_factory: UserFactory,
@@ -130,7 +127,6 @@ def test_create_duplicate_email_returns_400_and_message(
     ["nome", "email", "password", "administrador"],
 )
 @pytest.mark.negative
-@pytest.mark.regression
 def test_create_missing_required_field_returns_400(
     users_client: UsersApiClient,
     user_factory: UserFactory,
@@ -151,7 +147,6 @@ def test_create_missing_required_field_returns_400(
 
 @pytest.mark.parametrize("invalid_value", ["TRUE", "1", ""])
 @pytest.mark.negative
-@pytest.mark.regression
 def test_create_invalid_administrador_returns_400(
     users_client: UsersApiClient,
     user_factory: UserFactory,
@@ -170,7 +165,6 @@ def test_create_invalid_administrador_returns_400(
 
 
 @pytest.mark.negative
-@pytest.mark.regression
 def test_create_extra_property_returns_400(
     users_client: UsersApiClient,
     user_factory: UserFactory,
@@ -188,7 +182,6 @@ def test_create_extra_property_returns_400(
 
 
 @pytest.mark.negative
-@pytest.mark.regression
 def test_get_invalid_id_returns_400_validation_message(
     users_client: UsersApiClient,
 ) -> None:
@@ -205,7 +198,6 @@ def test_get_invalid_id_returns_400_validation_message(
 
 
 @pytest.mark.negative
-@pytest.mark.regression
 def test_get_nonexistent_valid_id_returns_400_not_found(
     users_client: UsersApiClient,
 ) -> None:
@@ -222,7 +214,6 @@ def test_get_nonexistent_valid_id_returns_400_not_found(
 
 
 @pytest.mark.negative
-@pytest.mark.regression
 def test_delete_invalid_id_returns_200_and_message(
     users_client: UsersApiClient,
 ) -> None:
@@ -239,7 +230,6 @@ def test_delete_invalid_id_returns_200_and_message(
 
 
 @pytest.mark.negative
-@pytest.mark.regression
 def test_delete_nonexistent_valid_id_returns_200_and_message(
     users_client: UsersApiClient,
 ) -> None:
@@ -255,8 +245,8 @@ def test_delete_nonexistent_valid_id_returns_200_and_message(
     assert body.message == "Nenhum registro excluído"
 
 
+# ===== Edge cases =====
 @pytest.mark.edge_case
-@pytest.mark.regression
 def test_create_unicode_name_returns_201_and_schema(
     users_client: UsersApiClient,
     user_factory: UserFactory,
