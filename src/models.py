@@ -36,6 +36,13 @@ class UserResponse(BaseModel):
     )
 
 
+class ListUsersResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    quantidade: int
+    usuarios: list[UserResponse]
+
+
 class DeleteUserResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

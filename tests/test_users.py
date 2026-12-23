@@ -10,6 +10,7 @@ from src.models import (
     EmailValidationErrorResponse,
     ErrorResponse,
     IdValidationErrorResponse,
+    ListUsersResponse,
     UpdateUserResponse,
     UserResponse,
 )
@@ -119,6 +120,81 @@ def test_update_nonexistent_id_returns_201_and_registers_returned_id(
 
     get_response = users_client.get(body.id)
     assert_status(get_response, 200)
+
+
+@pytest.mark.positive
+@pytest.mark.tc_id("TC-USR-035")
+def test_list_users_returns_200_and_valid_structure(
+    users_client: UsersApiClient,
+) -> None:
+    # Act
+    response = users_client.list()
+
+    # Assert
+    assert_status(response, 200)
+    body = ListUsersResponse.model_validate(response.json())
+    assert body.quantidade == len(body.usuarios)
+
+
+@pytest.mark.positive
+@pytest.mark.tc_id("TC-USR-036")
+def test_list_users_by_email_returns_200_and_created_user(
+    users_client: UsersApiClient,
+    created_user: tuple[dict[str, object], CreateUserResponse],
+) -> None:
+    # Arrange
+    payload, created = created_user
+
+    # Act
+    response = users_client.list(email=str(payload["email"]))
+
+    # Assert
+    assert_status(response, 200)
+    body = ListUsersResponse.model_validate(response.json())
+    assert any(user.id == created.id for user in body.usuarios)
+
+
+@pytest.mark.positive
+@pytest.mark.tc_id("TC-USR-037")
+def test_list_users_by_id_returns_200_and_only_created_user(
+    users_client: UsersApiClient,
+    created_user: tuple[dict[str, object], CreateUserResponse],
+) -> None:
+    # Arrange
+    _, created = created_user
+
+    # Act
+    response = users_client.list(_id=created.id)
+
+    # Assert
+    assert_status(response, 200)
+    body = ListUsersResponse.model_validate(response.json())
+    assert len(body.usuarios) == 1
+    assert body.usuarios[0].id == created.id
+
+
+@pytest.mark.positive
+@pytest.mark.tc_id("TC-USR-038")
+def test_list_users_by_administrador_returns_200_and_matching_users(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload = user_factory.build(administrador="true")
+    create_response = users_client.create(payload)
+    register_created_user_id(create_response, created_user_ids)
+    assert_status(create_response, 201)
+    created = CreateUserResponse.model_validate(create_response.json())
+
+    # Act
+    response = users_client.list(administrador="true")
+
+    # Assert
+    assert_status(response, 200)
+    body = ListUsersResponse.model_validate(response.json())
+    assert any(user.id == created.id for user in body.usuarios)
+    assert all(user.administrador == "true" for user in body.usuarios)
 
 
 @pytest.mark.positive
@@ -573,6 +649,20 @@ def test_update_extra_property_returns_400(
 
     # Assert
     assert_status(response, 400)
+
+
+@pytest.mark.negative
+@pytest.mark.tc_id("TC-USR-039")
+def test_list_users_by_invalid_email_returns_400_and_message(
+    users_client: UsersApiClient,
+) -> None:
+    # Act
+    response = users_client.list(email="sem-arroba")
+
+    # Assert
+    assert_status(response, 400)
+    body = EmailValidationErrorResponse.model_validate(response.json())
+    assert body.email == "email deve ser um email válido"
 
 
 # ===== Edge cases =====

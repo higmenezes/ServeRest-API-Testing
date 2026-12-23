@@ -11,6 +11,9 @@ class UsersApiClient:
     def get(self, user_id: str) -> APIResponse:
         return self._context.get(f"/usuarios/{user_id}")
 
+    def list(self, **params: str) -> APIResponse:
+        return self._context.get("/usuarios", params=params)
+
     def update(
         self,
         user_id: str,

@@ -2,10 +2,10 @@
 
 Test cases for the `usuarios` resource of ServeRest. Implemented cases live in `tests/test_users.py`. Each row of the implemented tables is one executed test: parametrized functions produce one test per data value.
 
-- **Endpoints covered today:** `POST /usuarios`, `GET /usuarios/{_id}`, `PUT /usuarios/{_id}`, `DELETE /usuarios/{_id}`
-- **Implemented:** 37 tests from 29 test functions (6 positive, 26 negative, 5 edge cases)
+- **Endpoints covered today:** `POST /usuarios`, `GET /usuarios`, `GET /usuarios/{_id}`, `PUT /usuarios/{_id}`, `DELETE /usuarios/{_id}`
+- **Implemented:** 42 tests from 34 test functions (10 positive, 27 negative, 5 edge cases)
 - **Smoke:** TC-USR-001 to TC-USR-003
-- **Planned:** 5 test cases (TC-USR-035 to TC-USR-039), covering the endpoint not covered yet: `GET /usuarios`
+- **Planned:** 0 test cases
 
 All test data is generated at runtime. Users created by a test are deleted in fixture teardown.
 
@@ -21,6 +21,10 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 | TC-USR-025 | Create an administrator user | POST /usuarios | `administrador="true"` | 201; message `Cadastro realizado com sucesso` | No | `test_create_administrator_user_returns_201_and_schema` |
 | TC-USR-030 | Update an existing user | PUT /usuarios/{_id} | An existing user; new valid values | 200; message `Registro alterado com sucesso`; a following GET returns the new values | No | `test_update_existing_user_returns_200_and_persisted_values` |
 | TC-USR-031 | Update with an ID that does not exist | PUT /usuarios/{_id} | 16-character ID that does not exist; valid body | 201; message `Cadastro realizado com sucesso`; the returned `_id` is registered for cleanup | No | `test_update_nonexistent_id_returns_201_and_registers_returned_id` |
+| TC-USR-035 | List users | GET /usuarios | No filter | 200; `quantidade` is a number and `usuarios` is a list of valid users | No | `test_list_users_returns_200_and_valid_structure` |
+| TC-USR-036 | Filter users by e-mail | GET /usuarios | An existing user; filter by its unique e-mail | 200; the list contains that user | No | `test_list_users_by_email_returns_200_and_created_user` |
+| TC-USR-037 | Filter users by `_id` | GET /usuarios | An existing user | 200; the list contains only that user | No | `test_list_users_by_id_returns_200_and_only_created_user` |
+| TC-USR-038 | Filter users by `administrador` | GET /usuarios | `administrador="true"` | 200; the list contains the created user, and every returned user has administrador="true" | No | `test_list_users_by_administrador_returns_200_and_matching_users` |
 
 ### Negative
 
@@ -52,6 +56,7 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 | TC-USR-033c | Update without `password` | PUT /usuarios/{_id} | An existing user; body without `password` | 400 | `test_update_missing_required_field_returns_400` |
 | TC-USR-033d | Update without `administrador` | PUT /usuarios/{_id} | An existing user; body without `administrador` | 400 | `test_update_missing_required_field_returns_400` |
 | TC-USR-034 | Update with an extra property | PUT /usuarios/{_id} | An existing user; valid body plus `extra="unexpected"` | 400 | `test_update_extra_property_returns_400` |
+| TC-USR-039 | Filter users with an invalid e-mail | GET /usuarios | `email="sem-arroba"` | 400; message `email deve ser um email válido` | `test_list_users_by_invalid_email_returns_400_and_message` |
 
 ### Edge cases
 
@@ -59,33 +64,13 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 |---|---|---|---|---|---|
 | TC-USR-018 | Create a user whose name has accented characters | POST /usuarios | `nome="José da Silva"` | 201; message `Cadastro realizado com sucesso` | `test_create_unicode_name_returns_201_and_schema` |
 | TC-USR-026 | Create a user with the minimum length in text fields | POST /usuarios | `nome` and `password` with exactly 1 character | 201 | `test_create_minimum_length_text_fields_returns_201_and_schema` |
-| TC-USR-027 | Create a user with `+` in the e-mail | POST /usuarios | `email="ana+teste@example.com"` | 201 | `test_create_email_with_plus_returns_201_and_schema` |
+| TC-USR-027 | Create a user with `+` in the e-mail | POST /usuarios | `email` with a `+` in the local part (for example `<unique>+teste@example.com`) | 201 | `test_create_email_with_plus_returns_201_and_schema` |
 | TC-USR-028 | Create a user whose e-mail differs only by letter case from an existing one | POST /usuarios | Existing user; second payload with the same e-mail in upper case | 201 | `test_create_email_with_different_case_returns_201_and_schema` |
 | TC-USR-029 | Create a user with a very long name | POST /usuarios | `nome` with several hundred characters | 201 | `test_create_very_long_name_returns_201_and_schema` |
 
-## Planned (not implemented yet)
+## Planned
 
-The **Basis** column says where the expected result comes from:
-
-- **Contract:** stated or directly implied by the ServeRest Swagger (https://serverest.dev/swagger.json).
-- **Confirm:** the contract does not say. Send a real request first and record the actual response before fixing the expected result. A different behavior may be a bug or a gap in the documentation.
-
-When a case is implemented, move it to the tables above and fill in the test function. Rows marked "parametrized" become one test (and one ID) per value.
-
-### PUT /usuarios/{_id}
-
-| ID | Category | Scenario | Preconditions / data | Expected result | Basis |
-|---|---|---|---|---|---|
-
-### GET /usuarios (list)
-
-| ID | Category | Scenario | Preconditions / data | Expected result | Basis |
-|---|---|---|---|---|---|
-| TC-USR-035 | Positive | List users | At least one existing user | 200; `quantidade` is a number and `usuarios` is a list of valid users | Contract |
-| TC-USR-036 | Positive | Filter users by e-mail | An existing user; filter by its unique e-mail | 200; the list contains that user | Contract |
-| TC-USR-037 | Positive | Filter users by `_id` | An existing user | 200; the list contains only that user | Contract |
-| TC-USR-038 | Positive | Filter users by `administrador` | `administrador="true"` | 200; every returned user has `administrador="true"` | Contract |
-| TC-USR-039 | Negative | Filter users with an invalid e-mail | `email="sem-arroba"` | 400; message `email deve ser um email válido` | Contract |
+None. All planned cases are implemented.
 
 ## Considered, not planned
 
