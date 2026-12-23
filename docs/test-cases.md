@@ -2,10 +2,10 @@
 
 Test cases for the `usuarios` resource of ServeRest. Implemented cases live in `tests/test_users.py`. Each row of the implemented tables is one executed test: parametrized functions produce one test per data value.
 
-- **Endpoints covered today:** `POST /usuarios`, `GET /usuarios/{_id}`, `DELETE /usuarios/{_id}`
-- **Implemented:** 29 tests from 26 test functions (4 positive, 20 negative, 5 edge cases)
+- **Endpoints covered today:** `POST /usuarios`, `GET /usuarios/{_id}`, `PUT /usuarios/{_id}`, `DELETE /usuarios/{_id}`
+- **Implemented:** 37 tests from 29 test functions (6 positive, 26 negative, 5 edge cases)
 - **Smoke:** TC-USR-001 to TC-USR-003
-- **Planned:** 10 test cases (TC-USR-030 to TC-USR-039), covering the two endpoints not covered yet: `PUT /usuarios/{_id}` and `GET /usuarios`
+- **Planned:** 5 test cases (TC-USR-035 to TC-USR-039), covering the endpoint not covered yet: `GET /usuarios`
 
 All test data is generated at runtime. Users created by a test are deleted in fixture teardown.
 
@@ -19,6 +19,8 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 | TC-USR-002 | Get a user by ID | GET /usuarios/{_id} | An existing user | 200; `nome`, `email`, `password`, `administrador` and `_id` match the created user | Yes | `test_get_created_user_returns_200_and_schema` |
 | TC-USR-003 | Delete an existing user | DELETE /usuarios/{_id} | An existing user | 200; message `Registro excluído com sucesso` | Yes | `test_delete_created_user_returns_200_and_message` |
 | TC-USR-025 | Create an administrator user | POST /usuarios | `administrador="true"` | 201; message `Cadastro realizado com sucesso` | No | `test_create_administrator_user_returns_201_and_schema` |
+| TC-USR-030 | Update an existing user | PUT /usuarios/{_id} | An existing user; new valid values | 200; message `Registro alterado com sucesso`; a following GET returns the new values | No | `test_update_existing_user_returns_200_and_persisted_values` |
+| TC-USR-031 | Update with an ID that does not exist | PUT /usuarios/{_id} | 16-character ID that does not exist; valid body | 201; message `Cadastro realizado com sucesso`; the returned `_id` is registered for cleanup | No | `test_update_nonexistent_id_returns_201_and_registers_returned_id` |
 
 ### Negative
 
@@ -44,6 +46,12 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 | TC-USR-022 | Create a user with an empty body | POST /usuarios | `{}` | 400 | `test_create_empty_body_returns_400` |
 | TC-USR-023 | Create a user with `administrador` as a boolean | POST /usuarios | `administrador=true` (JSON boolean, not string) | 400 | `test_create_boolean_administrador_returns_400` |
 | TC-USR-024 | Create a user with a numeric `nome` | POST /usuarios | `nome=123` (JSON number) | 400 | `test_create_numeric_nome_returns_400` |
+| TC-USR-032 | Update using the e-mail of another user | PUT /usuarios/{_id} | Two existing users | 400; message `Este email já está sendo usado` | `test_update_duplicate_email_returns_400_and_message` |
+| TC-USR-033a | Update without `nome` | PUT /usuarios/{_id} | An existing user; body without `nome` | 400 | `test_update_missing_required_field_returns_400` |
+| TC-USR-033b | Update without `email` | PUT /usuarios/{_id} | An existing user; body without `email` | 400 | `test_update_missing_required_field_returns_400` |
+| TC-USR-033c | Update without `password` | PUT /usuarios/{_id} | An existing user; body without `password` | 400 | `test_update_missing_required_field_returns_400` |
+| TC-USR-033d | Update without `administrador` | PUT /usuarios/{_id} | An existing user; body without `administrador` | 400 | `test_update_missing_required_field_returns_400` |
+| TC-USR-034 | Update with an extra property | PUT /usuarios/{_id} | An existing user; valid body plus `extra="unexpected"` | 400 | `test_update_extra_property_returns_400` |
 
 ### Edge cases
 
@@ -68,11 +76,6 @@ When a case is implemented, move it to the tables above and fill in the test fun
 
 | ID | Category | Scenario | Preconditions / data | Expected result | Basis |
 |---|---|---|---|---|---|
-| TC-USR-030 | Positive | Update an existing user | An existing user; new valid values | 200; message `Registro alterado com sucesso`; a following GET returns the new values | Contract |
-| TC-USR-031 | Positive | Update with an ID that does not exist | 16-character ID that does not exist; valid body | 201 (a new user is created); the new `_id` must be registered for cleanup | Contract |
-| TC-USR-032 | Negative | Update using the e-mail of another user | Two existing users | 400; message `Este email já está sendo usado` | Contract |
-| TC-USR-033 | Negative | Update without a required field (parametrized by field) | An existing user; body without `nome`, `email`, `password` or `administrador` | 400 | Contract: same body rules as POST |
-| TC-USR-034 | Negative | Update with an extra property | An existing user; valid body plus `extra="unexpected"` | 400 | Contract: extra properties not allowed |
 
 ### GET /usuarios (list)
 

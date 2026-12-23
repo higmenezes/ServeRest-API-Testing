@@ -11,5 +11,12 @@ class UsersApiClient:
     def get(self, user_id: str) -> APIResponse:
         return self._context.get(f"/usuarios/{user_id}")
 
+    def update(
+        self,
+        user_id: str,
+        payload: dict[str, object],
+    ) -> APIResponse:
+        return self._context.put(f"/usuarios/{user_id}", data=payload)
+
     def delete(self, user_id: str) -> APIResponse:
         return self._context.delete(f"/usuarios/{user_id}")

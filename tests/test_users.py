@@ -10,6 +10,7 @@ from src.models import (
     EmailValidationErrorResponse,
     ErrorResponse,
     IdValidationErrorResponse,
+    UpdateUserResponse,
     UserResponse,
 )
 from tests.helpers import assert_status, register_created_user_id
@@ -56,6 +57,68 @@ def test_create_administrator_user_returns_201_and_schema(
     assert_status(response, 201)
     body = CreateUserResponse.model_validate(response.json())
     assert body.message == "Cadastro realizado com sucesso"
+
+
+@pytest.mark.positive
+@pytest.mark.tc_id("TC-USR-030")
+def test_update_existing_user_returns_200_and_persisted_values(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    existing_payload = user_factory.build()
+    existing_response = users_client.create(existing_payload)
+    register_created_user_id(existing_response, created_user_ids)
+    assert_status(existing_response, 201)
+    existing = CreateUserResponse.model_validate(existing_response.json())
+
+    updated_payload = user_factory.build(
+        nome="Usuário Atualizado",
+        administrador="true",
+    )
+
+    # Act
+    response = users_client.update(existing.id, updated_payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 200)
+    body = UpdateUserResponse.model_validate(response.json())
+    assert body.message == "Registro alterado com sucesso"
+
+    get_response = users_client.get(existing.id)
+    assert_status(get_response, 200)
+    stored = UserResponse.model_validate(get_response.json())
+    assert stored.nome == updated_payload["nome"]
+    assert stored.email == updated_payload["email"]
+    assert stored.password == updated_payload["password"]
+    assert stored.administrador == updated_payload["administrador"]
+    assert stored.id == existing.id
+
+
+@pytest.mark.positive
+@pytest.mark.tc_id("TC-USR-031")
+def test_update_nonexistent_id_returns_201_and_registers_returned_id(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    nonexistent_id = uuid4().hex[:16]
+    payload = user_factory.build()
+
+    # Act
+    response = users_client.update(nonexistent_id, payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 201)
+    body = CreateUserResponse.model_validate(response.json())
+    assert body.message == "Cadastro realizado com sucesso"
+
+    get_response = users_client.get(body.id)
+    assert_status(get_response, 200)
 
 
 @pytest.mark.positive
@@ -403,6 +466,109 @@ def test_create_numeric_nome_returns_400(
 
     # Act
     response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 400)
+
+
+@pytest.mark.negative
+@pytest.mark.tc_id("TC-USR-032")
+def test_update_duplicate_email_returns_400_and_message(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    first_payload = user_factory.build()
+    first_response = users_client.create(first_payload)
+    register_created_user_id(first_response, created_user_ids)
+    assert_status(first_response, 201)
+
+    second_payload = user_factory.build()
+    second_response = users_client.create(second_payload)
+    register_created_user_id(second_response, created_user_ids)
+    assert_status(second_response, 201)
+    second = CreateUserResponse.model_validate(second_response.json())
+
+    duplicate_payload = user_factory.build(
+        email=str(first_payload["email"]),
+    )
+
+    # Act
+    response = users_client.update(second.id, duplicate_payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 400)
+    body = ErrorResponse.model_validate(response.json())
+    assert body.message == "Este email já está sendo usado"
+
+
+@pytest.mark.parametrize(
+    "missing_field",
+    [
+        pytest.param(
+            "nome",
+            marks=pytest.mark.tc_id("TC-USR-033a"),
+        ),
+        pytest.param(
+            "email",
+            marks=pytest.mark.tc_id("TC-USR-033b"),
+        ),
+        pytest.param(
+            "password",
+            marks=pytest.mark.tc_id("TC-USR-033c"),
+        ),
+        pytest.param(
+            "administrador",
+            marks=pytest.mark.tc_id("TC-USR-033d"),
+        ),
+    ],
+)
+@pytest.mark.negative
+def test_update_missing_required_field_returns_400(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+    missing_field: str,
+) -> None:
+    # Arrange
+    existing_payload = user_factory.build()
+    existing_response = users_client.create(existing_payload)
+    register_created_user_id(existing_response, created_user_ids)
+    assert_status(existing_response, 201)
+    existing = CreateUserResponse.model_validate(existing_response.json())
+
+    payload = user_factory.build()
+    payload.pop(missing_field)
+
+    # Act
+    response = users_client.update(existing.id, payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 400)
+
+
+@pytest.mark.negative
+@pytest.mark.tc_id("TC-USR-034")
+def test_update_extra_property_returns_400(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    existing_payload = user_factory.build()
+    existing_response = users_client.create(existing_payload)
+    register_created_user_id(existing_response, created_user_ids)
+    assert_status(existing_response, 201)
+    existing = CreateUserResponse.model_validate(existing_response.json())
+
+    payload = user_factory.build(extra="unexpected")
+
+    # Act
+    response = users_client.update(existing.id, payload)
     register_created_user_id(response, created_user_ids)
 
     # Assert

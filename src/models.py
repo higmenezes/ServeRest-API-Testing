@@ -15,6 +15,12 @@ class CreateUserResponse(BaseModel):
     )
 
 
+class UpdateUserResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: Literal["Registro alterado com sucesso"]
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
