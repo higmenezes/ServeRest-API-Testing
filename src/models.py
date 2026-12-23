@@ -49,3 +49,9 @@ class IdValidationErrorResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str
+
+
+class EmailValidationErrorResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str

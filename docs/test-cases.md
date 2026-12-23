@@ -3,9 +3,9 @@
 Test cases for the `usuarios` resource of ServeRest. Implemented cases live in `tests/test_users.py`. Each row of the implemented tables is one executed test: parametrized functions produce one test per data value.
 
 - **Endpoints covered today:** `POST /usuarios`, `GET /usuarios/{_id}`, `DELETE /usuarios/{_id}`
-- **Implemented:** 18 tests from 13 test functions (3 positive, 14 negative, 1 edge case)
+- **Implemented:** 29 tests from 26 test functions (4 positive, 20 negative, 5 edge cases)
 - **Smoke:** TC-USR-001 to TC-USR-003
-- **Planned:** 21 test cases (TC-USR-019 to TC-USR-039), including the two endpoints not covered yet: `PUT /usuarios/{_id}` and `GET /usuarios`
+- **Planned:** 10 test cases (TC-USR-030 to TC-USR-039), covering the two endpoints not covered yet: `PUT /usuarios/{_id}` and `GET /usuarios`
 
 All test data is generated at runtime. Users created by a test are deleted in fixture teardown.
 
@@ -18,6 +18,7 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 | TC-USR-001 | Create a user with valid data | POST /usuarios | Valid payload with a unique e-mail | 201; message `Cadastro realizado com sucesso`; `_id` with 16 alphanumeric characters | Yes | `test_create_valid_user_returns_201_and_schema` |
 | TC-USR-002 | Get a user by ID | GET /usuarios/{_id} | An existing user | 200; `nome`, `email`, `password`, `administrador` and `_id` match the created user | Yes | `test_get_created_user_returns_200_and_schema` |
 | TC-USR-003 | Delete an existing user | DELETE /usuarios/{_id} | An existing user | 200; message `Registro excluído com sucesso` | Yes | `test_delete_created_user_returns_200_and_message` |
+| TC-USR-025 | Create an administrator user | POST /usuarios | `administrador="true"` | 201; message `Cadastro realizado com sucesso` | No | `test_create_administrator_user_returns_201_and_schema` |
 
 ### Negative
 
@@ -37,12 +38,22 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 | TC-USR-015 | Get a user with a valid but non-existent ID | GET /usuarios/{_id} | 16-character ID that does not exist | 400; message `Usuário não encontrado` | `test_get_nonexistent_valid_id_returns_400_not_found` |
 | TC-USR-016 | Delete with an invalid ID format | DELETE /usuarios/{_id} | `_id="invalid"` | 200; message `Nenhum registro excluído` | `test_delete_invalid_id_returns_200_and_message` |
 | TC-USR-017 | Delete with a valid but non-existent ID | DELETE /usuarios/{_id} | 16-character ID that does not exist | 200; message `Nenhum registro excluído` | `test_delete_nonexistent_valid_id_returns_200_and_message` |
+| TC-USR-019 | Create a user with an invalid e-mail format | POST /usuarios | `email="sem-arroba"` | 400; `email` message: `email deve ser um email válido` | `test_create_invalid_email_returns_400` |
+| TC-USR-020 | Create a user with an empty `nome` | POST /usuarios | `nome=""` | 400 | `test_create_empty_nome_returns_400` |
+| TC-USR-021 | Create a user with an empty `password` | POST /usuarios | `password=""` | 400 | `test_create_empty_password_returns_400` |
+| TC-USR-022 | Create a user with an empty body | POST /usuarios | `{}` | 400 | `test_create_empty_body_returns_400` |
+| TC-USR-023 | Create a user with `administrador` as a boolean | POST /usuarios | `administrador=true` (JSON boolean, not string) | 400 | `test_create_boolean_administrador_returns_400` |
+| TC-USR-024 | Create a user with a numeric `nome` | POST /usuarios | `nome=123` (JSON number) | 400 | `test_create_numeric_nome_returns_400` |
 
 ### Edge cases
 
 | ID | Scenario | Endpoint | Preconditions / data | Expected result | Test function |
 |---|---|---|---|---|---|
 | TC-USR-018 | Create a user whose name has accented characters | POST /usuarios | `nome="José da Silva"` | 201; message `Cadastro realizado com sucesso` | `test_create_unicode_name_returns_201_and_schema` |
+| TC-USR-026 | Create a user with the minimum length in text fields | POST /usuarios | `nome` and `password` with exactly 1 character | 201 | `test_create_minimum_length_text_fields_returns_201_and_schema` |
+| TC-USR-027 | Create a user with `+` in the e-mail | POST /usuarios | `email="ana+teste@example.com"` | 201 | `test_create_email_with_plus_returns_201_and_schema` |
+| TC-USR-028 | Create a user whose e-mail differs only by letter case from an existing one | POST /usuarios | Existing user; second payload with the same e-mail in upper case | 201 | `test_create_email_with_different_case_returns_201_and_schema` |
+| TC-USR-029 | Create a user with a very long name | POST /usuarios | `nome` with several hundred characters | 201 | `test_create_very_long_name_returns_201_and_schema` |
 
 ## Planned (not implemented yet)
 
@@ -52,22 +63,6 @@ The **Basis** column says where the expected result comes from:
 - **Confirm:** the contract does not say. Send a real request first and record the actual response before fixing the expected result. A different behavior may be a bug or a gap in the documentation.
 
 When a case is implemented, move it to the tables above and fill in the test function. Rows marked "parametrized" become one test (and one ID) per value.
-
-### POST /usuarios
-
-| ID | Category | Scenario | Preconditions / data | Expected result | Basis |
-|---|---|---|---|---|---|
-| TC-USR-019 | Negative | Create a user with an invalid e-mail format | `email="sem-arroba"` | 400 | Contract: `email` must be a valid e-mail |
-| TC-USR-020 | Negative | Create a user with an empty `nome` | `nome=""` | 400 | Contract: minimum length 1 |
-| TC-USR-021 | Negative | Create a user with an empty `password` | `password=""` | 400 | Contract: minimum length 1 |
-| TC-USR-022 | Negative | Create a user with an empty body | `{}` | 400 | Contract: all fields required |
-| TC-USR-023 | Negative | Create a user with `administrador` as a boolean | `administrador=true` (JSON boolean, not string) | 400 | Confirm |
-| TC-USR-024 | Negative | Create a user with a numeric `nome` | `nome=123` (JSON number) | 400 | Confirm |
-| TC-USR-025 | Positive | Create an administrator user | `administrador="true"` | 201; message `Cadastro realizado com sucesso` | Contract |
-| TC-USR-026 | Edge | Create a user with the minimum length in text fields | `nome` and `password` with exactly 1 character | 201 | Contract: minimum length 1 |
-| TC-USR-027 | Edge | Create a user with `+` in the e-mail | `email="ana+teste@example.com"` | 201 | Confirm |
-| TC-USR-028 | Edge | Create a user whose e-mail differs only by letter case from an existing one | Existing user; second payload with the same e-mail in upper case | Accepted or 400 | Confirm |
-| TC-USR-029 | Edge | Create a user with a very long name | `nome` with several hundred characters | Accepted or rejected | Confirm: no maximum length is documented |
 
 ### PUT /usuarios/{_id}
 

@@ -7,6 +7,7 @@ from src.factories import UserFactory
 from src.models import (
     CreateUserResponse,
     DeleteUserResponse,
+    EmailValidationErrorResponse,
     ErrorResponse,
     IdValidationErrorResponse,
     UserResponse,
@@ -35,6 +36,26 @@ def test_create_valid_user_returns_201_and_schema(
     body = CreateUserResponse.model_validate(response.json())
     assert body.message == "Cadastro realizado com sucesso"
     assert len(body.id) == 16
+
+
+@pytest.mark.positive
+@pytest.mark.tc_id("TC-USR-025")
+def test_create_administrator_user_returns_201_and_schema(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload = user_factory.build(administrador="true")
+
+    # Act
+    response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 201)
+    body = CreateUserResponse.model_validate(response.json())
+    assert body.message == "Cadastro realizado com sucesso"
 
 
 @pytest.mark.positive
@@ -279,6 +300,115 @@ def test_delete_nonexistent_valid_id_returns_200_and_message(
     assert body.message == "Nenhum registro excluído"
 
 
+@pytest.mark.negative
+@pytest.mark.tc_id("TC-USR-019")
+def test_create_invalid_email_returns_400(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload = user_factory.build(email="sem-arroba")
+
+    # Act
+    response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 400)
+    body = EmailValidationErrorResponse.model_validate(response.json())
+    assert body.email == "email deve ser um email válido"
+
+
+@pytest.mark.negative
+@pytest.mark.tc_id("TC-USR-020")
+def test_create_empty_nome_returns_400(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload = user_factory.build(nome="")
+
+    # Act
+    response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 400)
+
+
+@pytest.mark.negative
+@pytest.mark.tc_id("TC-USR-021")
+def test_create_empty_password_returns_400(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload = user_factory.build(password="")
+
+    # Act
+    response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 400)
+
+
+@pytest.mark.negative
+@pytest.mark.tc_id("TC-USR-022")
+def test_create_empty_body_returns_400(
+    users_client: UsersApiClient,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload: dict[str, object] = {}
+
+    # Act
+    response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 400)
+
+
+@pytest.mark.negative
+@pytest.mark.tc_id("TC-USR-023")
+def test_create_boolean_administrador_returns_400(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload = user_factory.build(administrador=True)
+
+    # Act
+    response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 400)
+
+
+@pytest.mark.negative
+@pytest.mark.tc_id("TC-USR-024")
+def test_create_numeric_nome_returns_400(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload = user_factory.build(nome=123)
+
+    # Act
+    response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 400)
+
+
 # ===== Edge cases =====
 @pytest.mark.edge_case
 @pytest.mark.tc_id("TC-USR-018")
@@ -289,6 +419,94 @@ def test_create_unicode_name_returns_201_and_schema(
 ) -> None:
     # Arrange
     payload = user_factory.build(nome="José da Silva")
+
+    # Act
+    response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 201)
+    body = CreateUserResponse.model_validate(response.json())
+    assert body.message == "Cadastro realizado com sucesso"
+
+
+@pytest.mark.edge_case
+@pytest.mark.tc_id("TC-USR-026")
+def test_create_minimum_length_text_fields_returns_201_and_schema(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload = user_factory.build(nome="A", password="B")
+
+    # Act
+    response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 201)
+    body = CreateUserResponse.model_validate(response.json())
+    assert body.message == "Cadastro realizado com sucesso"
+
+
+@pytest.mark.edge_case
+@pytest.mark.tc_id("TC-USR-027")
+def test_create_email_with_plus_returns_201_and_schema(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload = user_factory.build(
+        email=f"{uuid4().hex}+teste@example.com",
+    )
+
+    # Act
+    response = users_client.create(payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 201)
+    body = CreateUserResponse.model_validate(response.json())
+    assert body.message == "Cadastro realizado com sucesso"
+
+
+@pytest.mark.edge_case
+@pytest.mark.tc_id("TC-USR-028")
+def test_create_email_with_different_case_returns_201_and_schema(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    email = f"{uuid4().hex}@example.com"
+    existing_payload = user_factory.build(email=email)
+    existing_response = users_client.create(existing_payload)
+    register_created_user_id(existing_response, created_user_ids)
+    assert_status(existing_response, 201)
+
+    case_different_payload = user_factory.build(email=email.upper())
+
+    # Act
+    response = users_client.create(case_different_payload)
+    register_created_user_id(response, created_user_ids)
+
+    # Assert
+    assert_status(response, 201)
+    body = CreateUserResponse.model_validate(response.json())
+    assert body.message == "Cadastro realizado com sucesso"
+
+
+@pytest.mark.edge_case
+@pytest.mark.tc_id("TC-USR-029")
+def test_create_very_long_name_returns_201_and_schema(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user_ids: set[str],
+) -> None:
+    # Arrange
+    payload = user_factory.build(nome="A" * 500)
 
     # Act
     response = users_client.create(payload)
