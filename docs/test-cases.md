@@ -1,14 +1,17 @@
 # Test Cases: ServeRest Users API
 
-Test cases implemented in `tests/test_users.py`. Each row is one executed test: parametrized functions produce one test per data value.
+Test cases for the `usuarios` resource of ServeRest. Implemented cases live in `tests/test_users.py`. Each row of the implemented tables is one executed test: parametrized functions produce one test per data value.
 
-- **Endpoints:** `POST /usuarios`, `GET /usuarios/{_id}`, `DELETE /usuarios/{_id}`
-- **Total:** 18 tests from 13 test functions (3 positive, 14 negative, 1 edge case)
+- **Endpoints covered today:** `POST /usuarios`, `GET /usuarios/{_id}`, `DELETE /usuarios/{_id}`
+- **Implemented:** 18 tests from 13 test functions (3 positive, 14 negative, 1 edge case)
 - **Smoke:** TC-USR-001 to TC-USR-003
+- **Planned:** 21 test cases (TC-USR-019 to TC-USR-039), including the two endpoints not covered yet: `PUT /usuarios/{_id}` and `GET /usuarios`
 
 All test data is generated at runtime. Users created by a test are deleted in fixture teardown.
 
-## Positive
+## Implemented
+
+### Positive
 
 | ID | Scenario | Endpoint | Preconditions / data | Expected result | Smoke | Test function |
 |---|---|---|---|---|---|---|
@@ -16,7 +19,7 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 | TC-USR-002 | Get a user by ID | GET /usuarios/{_id} | An existing user | 200; `nome`, `email`, `password`, `administrador` and `_id` match the created user | Yes | `test_get_created_user_returns_200_and_schema` |
 | TC-USR-003 | Delete an existing user | DELETE /usuarios/{_id} | An existing user | 200; message `Registro excluído com sucesso` | Yes | `test_delete_created_user_returns_200_and_message` |
 
-## Negative
+### Negative
 
 | ID | Scenario | Endpoint | Preconditions / data | Expected result | Test function |
 |---|---|---|---|---|---|
@@ -35,7 +38,7 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 | TC-USR-016 | Delete with an invalid ID format | DELETE /usuarios/{_id} | `_id="invalid"` | 200; message `Nenhum registro excluído` | `test_delete_invalid_id_returns_200_and_message` |
 | TC-USR-017 | Delete with a valid but non-existent ID | DELETE /usuarios/{_id} | 16-character ID that does not exist | 200; message `Nenhum registro excluído` | `test_delete_nonexistent_valid_id_returns_200_and_message` |
 
-## Edge cases
+### Edge cases
 
 | ID | Scenario | Endpoint | Preconditions / data | Expected result | Test function |
 |---|---|---|---|---|---|
@@ -43,13 +46,53 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 
 ## Planned (not implemented yet)
 
-These scenarios come from the API contract and are not covered by the suite today.
+The **Basis** column says where the expected result comes from:
 
-| Scenario | Endpoint | Expected result (confirm against the real response) |
-|---|---|---|
-| Create a user with an invalid e-mail format | POST /usuarios | 400 |
-| Create a user with an empty `nome` | POST /usuarios | 400 |
-| Create a user with an empty `password` | POST /usuarios | 400 |
-| Create a user whose e-mail differs only by letter case from an existing one | POST /usuarios | To be confirmed |
-| Create a user with an e-mail containing `+` | POST /usuarios | 201 |
-| Create a user with a very long name | POST /usuarios | To be confirmed: no maximum length is documented |
+- **Contract:** stated or directly implied by the ServeRest Swagger (https://serverest.dev/swagger.json).
+- **Confirm:** the contract does not say. Send a real request first and record the actual response before fixing the expected result. A different behavior may be a bug or a gap in the documentation.
+
+When a case is implemented, move it to the tables above and fill in the test function. Rows marked "parametrized" become one test (and one ID) per value.
+
+### POST /usuarios
+
+| ID | Category | Scenario | Preconditions / data | Expected result | Basis |
+|---|---|---|---|---|---|
+| TC-USR-019 | Negative | Create a user with an invalid e-mail format | `email="sem-arroba"` | 400 | Contract: `email` must be a valid e-mail |
+| TC-USR-020 | Negative | Create a user with an empty `nome` | `nome=""` | 400 | Contract: minimum length 1 |
+| TC-USR-021 | Negative | Create a user with an empty `password` | `password=""` | 400 | Contract: minimum length 1 |
+| TC-USR-022 | Negative | Create a user with an empty body | `{}` | 400 | Contract: all fields required |
+| TC-USR-023 | Negative | Create a user with `administrador` as a boolean | `administrador=true` (JSON boolean, not string) | 400 | Confirm |
+| TC-USR-024 | Negative | Create a user with a numeric `nome` | `nome=123` (JSON number) | 400 | Confirm |
+| TC-USR-025 | Positive | Create an administrator user | `administrador="true"` | 201; message `Cadastro realizado com sucesso` | Contract |
+| TC-USR-026 | Edge | Create a user with the minimum length in text fields | `nome` and `password` with exactly 1 character | 201 | Contract: minimum length 1 |
+| TC-USR-027 | Edge | Create a user with `+` in the e-mail | `email="ana+teste@example.com"` | 201 | Confirm |
+| TC-USR-028 | Edge | Create a user whose e-mail differs only by letter case from an existing one | Existing user; second payload with the same e-mail in upper case | Accepted or 400 | Confirm |
+| TC-USR-029 | Edge | Create a user with a very long name | `nome` with several hundred characters | Accepted or rejected | Confirm: no maximum length is documented |
+
+### PUT /usuarios/{_id}
+
+| ID | Category | Scenario | Preconditions / data | Expected result | Basis |
+|---|---|---|---|---|---|
+| TC-USR-030 | Positive | Update an existing user | An existing user; new valid values | 200; message `Registro alterado com sucesso`; a following GET returns the new values | Contract |
+| TC-USR-031 | Positive | Update with an ID that does not exist | 16-character ID that does not exist; valid body | 201 (a new user is created); the new `_id` must be registered for cleanup | Contract |
+| TC-USR-032 | Negative | Update using the e-mail of another user | Two existing users | 400; message `Este email já está sendo usado` | Contract |
+| TC-USR-033 | Negative | Update without a required field (parametrized by field) | An existing user; body without `nome`, `email`, `password` or `administrador` | 400 | Contract: same body rules as POST |
+| TC-USR-034 | Negative | Update with an extra property | An existing user; valid body plus `extra="unexpected"` | 400 | Contract: extra properties not allowed |
+
+### GET /usuarios (list)
+
+| ID | Category | Scenario | Preconditions / data | Expected result | Basis |
+|---|---|---|---|---|---|
+| TC-USR-035 | Positive | List users | At least one existing user | 200; `quantidade` is a number and `usuarios` is a list of valid users | Contract |
+| TC-USR-036 | Positive | Filter users by e-mail | An existing user; filter by its unique e-mail | 200; the list contains that user | Contract |
+| TC-USR-037 | Positive | Filter users by `_id` | An existing user | 200; the list contains only that user | Contract |
+| TC-USR-038 | Positive | Filter users by `administrador` | `administrador="true"` | 200; every returned user has `administrador="true"` | Contract |
+| TC-USR-039 | Negative | Filter users with an invalid e-mail | `email="sem-arroba"` | 400; message `email deve ser um email válido` | Contract |
+
+## Considered, not planned
+
+- **413 and 415 on POST and PUT** (body over 100 KB or more than 1000 parameters; unsupported charset or encoding). They are in the contract, but send heavy or unusual requests to a shared public server.
+- **429 rate limit.** Do not provoke it on the public server.
+- **Deleting a user that has a cart** (400, with `idCarrinho`). It needs login, products and carts, so it belongs to a future phase that covers those endpoints.
+- **Ordering of the list** (most recently registered or edited first). Other people also create users on the public server, which makes it unstable.
+- **Observation:** `GET` returns the `password` field in plain text. It is the documented behavior of this practice API, but it would be a finding in a real system.
