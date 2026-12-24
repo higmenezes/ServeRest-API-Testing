@@ -3,11 +3,11 @@ from collections.abc import Generator
 import pytest
 from faker import Faker
 from playwright.sync_api import APIRequestContext, Playwright
+
 from src.api_client import UsersApiClient
 from src.config import Settings
 from src.factories import UserFactory
 from src.models import CreateUserResponse
-
 from tests.helpers import assert_status, register_created_user_id
 
 
