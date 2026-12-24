@@ -101,8 +101,8 @@ def test_update_nonexistent_id_returns_201_and_registers_returned_id(
     user_factory: UserFactory,
     created_user_ids: set[str],
 ) -> None:
-    # Observation: current API behavior. In a real system, e-mails that
-    # differ only by case would likely count as duplicates.
+    # Observation: current API behavior. PUT with a non-existent ID creates
+    # a new user and returns a different `_id` than the one in the URL.
     # Arrange
     nonexistent_id = uuid4().hex[:16]
     payload = user_factory.build()
@@ -645,6 +645,7 @@ def test_update_missing_required_field_returns_400(
     user_factory: UserFactory,
     created_user: tuple[dict[str, object], CreateUserResponse],
     missing_field: str,
+    expected_message: str,
 ) -> None:
     # Arrange
     _, existing = created_user
@@ -656,26 +657,8 @@ def test_update_missing_required_field_returns_400(
 
     # Assert
     assert_status(response, 400)
-
-
-@pytest.mark.negative
-@pytest.mark.tc_id("TC-USR-034")
-def test_update_missing_required_field_returns_400(
-    users_client: UsersApiClient,
-    user_factory: UserFactory,
-    created_user: tuple[dict[str, object], CreateUserResponse],
-    missing_field: str,
-) -> None:
-    # Arrange
-    _, existing = created_user
-    payload = user_factory.build(extra="unexpected")
-    payload.pop(missing_field)
-
-    # Act
-    response = users_client.update(existing.id, payload)
-
-    # Assert
-    assert_status(response, 400)
+    body = ValidationErrorResponse.model_validate(response.json())
+    assert body.root == {missing_field: expected_message}
 
 
 @pytest.mark.negative
@@ -690,6 +673,26 @@ def test_list_users_by_invalid_email_returns_400_and_message(
     assert_status(response, 400)
     body = EmailValidationErrorResponse.model_validate(response.json())
     assert body.email == "email deve ser um email válido"
+
+
+@pytest.mark.negative
+@pytest.mark.tc_id("TC-USR-034")
+def test_update_extra_property_returns_400(
+    users_client: UsersApiClient,
+    user_factory: UserFactory,
+    created_user: tuple[dict[str, object], CreateUserResponse],
+) -> None:
+    # Arrange
+    _, existing = created_user
+    payload = user_factory.build(extra="unexpected")
+
+    # Act
+    response = users_client.update(existing.id, payload)
+
+    # Assert
+    assert_status(response, 400)
+    body = ValidationErrorResponse.model_validate(response.json())
+    assert body.root == {"extra": "extra não é permitido"}
 
 
 # ===== Edge cases =====
