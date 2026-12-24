@@ -95,11 +95,14 @@ def test_update_existing_user_returns_200_and_persisted_values(
 
 @pytest.mark.positive
 @pytest.mark.tc_id("TC-USR-031")
+@pytest.mark.known_issue
 def test_update_nonexistent_id_returns_201_and_registers_returned_id(
     users_client: UsersApiClient,
     user_factory: UserFactory,
     created_user_ids: set[str],
 ) -> None:
+    # Observation: current API behavior. In a real system, e-mails that
+    # differ only by case would likely count as duplicates.
     # Arrange
     nonexistent_id = uuid4().hex[:16]
     payload = user_factory.build()
@@ -754,11 +757,14 @@ def test_create_email_with_plus_returns_201_and_schema(
 
 @pytest.mark.edge_case
 @pytest.mark.tc_id("TC-USR-028")
+@pytest.mark.known_issue
 def test_create_email_with_different_case_returns_201_and_schema(
     users_client: UsersApiClient,
     user_factory: UserFactory,
     created_user_ids: set[str],
 ) -> None:
+    # Observation: current API behavior. In a real system, e-mails that
+    # differ only by case would likely count as duplicates.
     # Arrange
     email = f"{uuid4().hex}@example.com"
     existing_payload = user_factory.build(email=email)
