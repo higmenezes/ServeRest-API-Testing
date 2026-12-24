@@ -81,7 +81,7 @@ None. All planned cases are implemented.
 
 ## Observations
 
-Behaviors that the tests document as they are today, but that would be findings in a real system. The tests that cover them carry the `known_issue` marker (`pytest -m known_issue`).
+Behaviors that the tests document as they are today, but that would be findings in a real system. TC-USR-028 and TC-USR-031 carry the `known_issue` marker (`pytest -m known_issue`).
 
 - **TC-USR-028:** a user can be created with an e-mail that differs only by letter case from an existing one (201). A real system would likely treat these as duplicates.
 - **TC-USR-031:** `PUT /usuarios/{_id}` with an ID that does not exist creates a new user (201) with a different `_id`, instead of failing or using the ID from the URL.
