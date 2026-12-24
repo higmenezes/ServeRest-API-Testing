@@ -1,5 +1,7 @@
 # ServeRest API Testing
 
+![API Tests](https://github.com/higmenezes/ServeRest-API-Testing/actions/workflows/api-tests.yml/badge.svg)
+
 API test suite for the `usuarios` resource of [ServeRest](https://serverest.dev), a public practice REST API. Built with **Playwright for Python** (`APIRequestContext`) and **pytest**.
 
 The goal of the project is to show a clean, maintainable approach to API test automation: a small API client layer, fixtures that clean up after themselves, schema validation, independent tests and a documented test case catalog.
@@ -94,6 +96,7 @@ pytest                          # the whole suite
 pytest -m smoke                 # smoke tests only
 pytest -m positive              # one category: positive, negative or edge_case
 pytest -k "update"              # tests whose name contains "update"
+pytest -m known_issue           # tests that document questionable API behavior
 pytest --collect-only -q        # list the tests without running them
 ```
 
@@ -103,6 +106,10 @@ Code quality checks:
 ruff format .
 ruff check .
 ```
+
+## Continuous integration
+
+A GitHub Actions workflow (`.github/workflows/api-tests.yml`) runs `ruff format --check`, `ruff check`, the smoke tests and the full suite on every push to `main` and on pull requests.
 
 ## Test case catalog
 
@@ -119,7 +126,7 @@ Parametrized tests produce one test (and one ID) per value, for example `TC-USR-
 - **Unique test data.** E-mails are generated with `uuid4`, and other fields with Faker, so runs do not collide.
 - **Shared server aware.** The list tests filter by a value the test created and never assert on totals or ordering, because other people use the same server.
 - **Arrange, Act, Assert.** Each test checks one behavior, and names follow `test_<action>_<condition>_<expected_result>`.
-- **Markers.** `positive`, `negative`, `edge_case` and `smoke` are registered in `pytest.ini`, and every test has a category and a case ID.
+- **Markers.** `positive`, `negative`, `edge_case`, `smoke` and `known_issue` are registered in `pytest.ini`. Every test has a category and a case ID (`tc_id`), and `known_issue` flags tests that document questionable API behavior.
 
 ## Notes and limitations
 
