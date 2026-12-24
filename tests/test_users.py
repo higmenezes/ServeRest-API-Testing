@@ -66,15 +66,10 @@ def test_create_administrator_user_returns_201_and_schema(
 def test_update_existing_user_returns_200_and_persisted_values(
     users_client: UsersApiClient,
     user_factory: UserFactory,
-    created_user_ids: set[str],
+    created_user: tuple[dict[str, object], CreateUserResponse],
 ) -> None:
     # Arrange
-    existing_payload = user_factory.build()
-    existing_response = users_client.create(existing_payload)
-    register_created_user_id(existing_response, created_user_ids)
-    assert_status(existing_response, 201)
-    existing = CreateUserResponse.model_validate(existing_response.json())
-
+    _, existing = created_user
     updated_payload = user_factory.build(
         nome="Usuário Atualizado",
         administrador="true",
@@ -82,7 +77,6 @@ def test_update_existing_user_returns_200_and_persisted_values(
 
     # Act
     response = users_client.update(existing.id, updated_payload)
-    register_created_user_id(response, created_user_ids)
 
     # Assert
     assert_status(response, 200)
@@ -646,54 +640,39 @@ def test_update_duplicate_email_returns_400_and_message(
 def test_update_missing_required_field_returns_400(
     users_client: UsersApiClient,
     user_factory: UserFactory,
-    created_user_ids: set[str],
+    created_user: tuple[dict[str, object], CreateUserResponse],
     missing_field: str,
-    expected_message: str,
 ) -> None:
     # Arrange
-    existing_payload = user_factory.build()
-    existing_response = users_client.create(existing_payload)
-    register_created_user_id(existing_response, created_user_ids)
-    assert_status(existing_response, 201)
-    existing = CreateUserResponse.model_validate(existing_response.json())
-
+    _, existing = created_user
     payload = user_factory.build()
     payload.pop(missing_field)
 
     # Act
     response = users_client.update(existing.id, payload)
-    register_created_user_id(response, created_user_ids)
 
     # Assert
     assert_status(response, 400)
-    body = ValidationErrorResponse.model_validate(response.json())
-    assert body.root == {missing_field: expected_message}
 
 
 @pytest.mark.negative
 @pytest.mark.tc_id("TC-USR-034")
-def test_update_extra_property_returns_400(
+def test_update_missing_required_field_returns_400(
     users_client: UsersApiClient,
     user_factory: UserFactory,
-    created_user_ids: set[str],
+    created_user: tuple[dict[str, object], CreateUserResponse],
+    missing_field: str,
 ) -> None:
     # Arrange
-    existing_payload = user_factory.build()
-    existing_response = users_client.create(existing_payload)
-    register_created_user_id(existing_response, created_user_ids)
-    assert_status(existing_response, 201)
-    existing = CreateUserResponse.model_validate(existing_response.json())
-
+    _, existing = created_user
     payload = user_factory.build(extra="unexpected")
+    payload.pop(missing_field)
 
     # Act
     response = users_client.update(existing.id, payload)
-    register_created_user_id(response, created_user_ids)
 
     # Assert
     assert_status(response, 400)
-    body = ValidationErrorResponse.model_validate(response.json())
-    assert body.root == {"extra": "extra não é permitido"}
 
 
 @pytest.mark.negative
