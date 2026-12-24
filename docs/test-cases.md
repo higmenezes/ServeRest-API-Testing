@@ -32,30 +32,30 @@ All test data is generated at runtime. Users created by a test are deleted in fi
 |---|---|---|---|---|---|
 | TC-USR-004 | Get a user that was deleted | GET /usuarios/{_id} | A user created and then deleted | 400; message `Usuário não encontrado` | `test_get_deleted_user_returns_400_not_found` |
 | TC-USR-005 | Create a user with an e-mail already in use | POST /usuarios | An existing user; second payload with the same e-mail | 400; message `Este email já está sendo usado` | `test_create_duplicate_email_returns_400_and_message` |
-| TC-USR-006 | Create a user without `nome` | POST /usuarios | `missing_field="nome"` | 400 | `test_create_missing_required_field_returns_400` |
-| TC-USR-007 | Create a user without `email` | POST /usuarios | `missing_field="email"` | 400 | `test_create_missing_required_field_returns_400` |
-| TC-USR-008 | Create a user without `password` | POST /usuarios | `missing_field="password"` | 400 | `test_create_missing_required_field_returns_400` |
-| TC-USR-009 | Create a user without `administrador` | POST /usuarios | `missing_field="administrador"` | 400 | `test_create_missing_required_field_returns_400` |
-| TC-USR-010 | Create a user with `administrador="TRUE"` | POST /usuarios | `invalid_value="TRUE"` | 400 | `test_create_invalid_administrador_returns_400` |
-| TC-USR-011 | Create a user with `administrador="1"` | POST /usuarios | `invalid_value="1"` | 400 | `test_create_invalid_administrador_returns_400` |
-| TC-USR-012 | Create a user with `administrador=""` | POST /usuarios | `invalid_value=""` | 400 | `test_create_invalid_administrador_returns_400` |
-| TC-USR-013 | Create a user with an extra property | POST /usuarios | Valid payload plus `extra="unexpected"` | 400 | `test_create_extra_property_returns_400` |
+| TC-USR-006 | Create a user without `nome` | POST /usuarios | `missing_field="nome"` | 400; `nome` message `nome é obrigatório` | `test_create_missing_required_field_returns_400` |
+| TC-USR-007 | Create a user without `email` | POST /usuarios | `missing_field="email"` | 400; `email` message `email é obrigatório` | `test_create_missing_required_field_returns_400` |
+| TC-USR-008 | Create a user without `password` | POST /usuarios | `missing_field="password"` | 400; `password` message `password é obrigatório` | `test_create_missing_required_field_returns_400` |
+| TC-USR-009 | Create a user without `administrador` | POST /usuarios | `missing_field="administrador"` | 400; `administrador` message `administrador é obrigatório` | `test_create_missing_required_field_returns_400` |
+| TC-USR-010 | Create a user with `administrador="TRUE"` | POST /usuarios | `invalid_value="TRUE"` | 400; `administrador` message `administrador deve ser 'true' ou 'false'` | `test_create_invalid_administrador_returns_400` |
+| TC-USR-011 | Create a user with `administrador="1"` | POST /usuarios | `invalid_value="1"` | 400; `administrador` message `administrador deve ser 'true' ou 'false'` | `test_create_invalid_administrador_returns_400` |
+| TC-USR-012 | Create a user with `administrador=""` | POST /usuarios | `invalid_value=""` | 400; `administrador` message `administrador deve ser 'true' ou 'false'` | `test_create_invalid_administrador_returns_400` |
+| TC-USR-013 | Create a user with an extra property | POST /usuarios | Valid payload plus `extra="unexpected"` | 400; `extra` message `extra não é permitido` | `test_create_extra_property_returns_400` |
 | TC-USR-014 | Get a user with an invalid ID format | GET /usuarios/{_id} | `_id="invalid"` | 400; `id` message: `id deve ter exatamente 16 caracteres alfanuméricos` | `test_get_invalid_id_returns_400_validation_message` |
 | TC-USR-015 | Get a user with a valid but non-existent ID | GET /usuarios/{_id} | 16-character ID that does not exist | 400; message `Usuário não encontrado` | `test_get_nonexistent_valid_id_returns_400_not_found` |
 | TC-USR-016 | Delete with an invalid ID format | DELETE /usuarios/{_id} | `_id="invalid"` | 200; message `Nenhum registro excluído` | `test_delete_invalid_id_returns_200_and_message` |
 | TC-USR-017 | Delete with a valid but non-existent ID | DELETE /usuarios/{_id} | 16-character ID that does not exist | 200; message `Nenhum registro excluído` | `test_delete_nonexistent_valid_id_returns_200_and_message` |
 | TC-USR-019 | Create a user with an invalid e-mail format | POST /usuarios | `email="sem-arroba"` | 400; `email` message: `email deve ser um email válido` | `test_create_invalid_email_returns_400` |
-| TC-USR-020 | Create a user with an empty `nome` | POST /usuarios | `nome=""` | 400 | `test_create_empty_nome_returns_400` |
-| TC-USR-021 | Create a user with an empty `password` | POST /usuarios | `password=""` | 400 | `test_create_empty_password_returns_400` |
-| TC-USR-022 | Create a user with an empty body | POST /usuarios | `{}` | 400 | `test_create_empty_body_returns_400` |
+| TC-USR-020 | Create a user with an empty `nome` | POST /usuarios | `nome=""` | 400; `nome` message `nome não pode ficar em branco` | `test_create_empty_nome_returns_400` |
+| TC-USR-021 | Create a user with an empty `password` | POST /usuarios | `password=""` | 400; `password` message `password não pode ficar em branco` | `test_create_empty_password_returns_400` |
+| TC-USR-022 | Create a user with an empty body | POST /usuarios | `{}` | 400; `nome="nome é obrigatório"`; `email="email é obrigatório"`; `password="password é obrigatório"`; `administrador="administrador é obrigatório"` | `test_create_empty_body_returns_400` |
 | TC-USR-023 | Create a user with `administrador` as a boolean | POST /usuarios | `administrador=true` (JSON boolean, not string) | 400 | `test_create_boolean_administrador_returns_400` |
 | TC-USR-024 | Create a user with a numeric `nome` | POST /usuarios | `nome=123` (JSON number) | 400 | `test_create_numeric_nome_returns_400` |
 | TC-USR-032 | Update using the e-mail of another user | PUT /usuarios/{_id} | Two existing users | 400; message `Este email já está sendo usado` | `test_update_duplicate_email_returns_400_and_message` |
-| TC-USR-033a | Update without `nome` | PUT /usuarios/{_id} | An existing user; body without `nome` | 400 | `test_update_missing_required_field_returns_400` |
-| TC-USR-033b | Update without `email` | PUT /usuarios/{_id} | An existing user; body without `email` | 400 | `test_update_missing_required_field_returns_400` |
-| TC-USR-033c | Update without `password` | PUT /usuarios/{_id} | An existing user; body without `password` | 400 | `test_update_missing_required_field_returns_400` |
-| TC-USR-033d | Update without `administrador` | PUT /usuarios/{_id} | An existing user; body without `administrador` | 400 | `test_update_missing_required_field_returns_400` |
-| TC-USR-034 | Update with an extra property | PUT /usuarios/{_id} | An existing user; valid body plus `extra="unexpected"` | 400 | `test_update_extra_property_returns_400` |
+| TC-USR-033a | Update without `nome` | PUT /usuarios/{_id} | An existing user; body without `nome` | 400; `nome` message `nome é obrigatório` | `test_update_missing_required_field_returns_400` |
+| TC-USR-033b | Update without `email` | PUT /usuarios/{_id} | An existing user; body without `email` | 400; `email` message `email é obrigatório` | `test_update_missing_required_field_returns_400` |
+| TC-USR-033c | Update without `password` | PUT /usuarios/{_id} | An existing user; body without `password` | 400; `password` message `password é obrigatório` | `test_update_missing_required_field_returns_400` |
+| TC-USR-033d | Update without `administrador` | PUT /usuarios/{_id} | An existing user; body without `administrador` | 400; `administrador` message `administrador é obrigatório` | `test_update_missing_required_field_returns_400` |
+| TC-USR-034 | Update with an extra property | PUT /usuarios/{_id} | An existing user; valid body plus `extra="unexpected"` | 400; `extra` message `extra não é permitido` | `test_update_extra_property_returns_400` |
 | TC-USR-039 | Filter users with an invalid e-mail | GET /usuarios | `email="sem-arroba"` | 400; message `email deve ser um email válido` | `test_list_users_by_invalid_email_returns_400_and_message` |
 
 ### Edge cases

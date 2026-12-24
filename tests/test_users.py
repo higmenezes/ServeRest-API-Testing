@@ -13,6 +13,7 @@ from src.models import (
     ListUsersResponse,
     UpdateUserResponse,
     UserResponse,
+    ValidationErrorResponse,
 )
 from tests.helpers import assert_status, register_created_user_id
 
@@ -288,22 +289,26 @@ def test_create_duplicate_email_returns_400_and_message(
 
 
 @pytest.mark.parametrize(
-    "missing_field",
+    ("missing_field", "expected_message"),
     [
         pytest.param(
             "nome",
+            "nome é obrigatório",
             marks=pytest.mark.tc_id("TC-USR-006"),
         ),
         pytest.param(
             "email",
+            "email é obrigatório",
             marks=pytest.mark.tc_id("TC-USR-007"),
         ),
         pytest.param(
             "password",
+            "password é obrigatório",
             marks=pytest.mark.tc_id("TC-USR-008"),
         ),
         pytest.param(
             "administrador",
+            "administrador é obrigatório",
             marks=pytest.mark.tc_id("TC-USR-009"),
         ),
     ],
@@ -314,6 +319,7 @@ def test_create_missing_required_field_returns_400(
     user_factory: UserFactory,
     created_user_ids: set[str],
     missing_field: str,
+    expected_message: str,
 ) -> None:
     # Arrange
     payload = user_factory.build()
@@ -325,14 +331,28 @@ def test_create_missing_required_field_returns_400(
 
     # Assert
     assert_status(response, 400)
+    body = ValidationErrorResponse.model_validate(response.json())
+    assert body.root == {missing_field: expected_message}
 
 
 @pytest.mark.parametrize(
-    "invalid_value",
+    ("invalid_value", "expected_message"),
     [
-        pytest.param("TRUE", marks=pytest.mark.tc_id("TC-USR-010")),
-        pytest.param("1", marks=pytest.mark.tc_id("TC-USR-011")),
-        pytest.param("", marks=pytest.mark.tc_id("TC-USR-012")),
+        pytest.param(
+            "TRUE",
+            "administrador deve ser 'true' ou 'false'",
+            marks=pytest.mark.tc_id("TC-USR-010"),
+        ),
+        pytest.param(
+            "1",
+            "administrador deve ser 'true' ou 'false'",
+            marks=pytest.mark.tc_id("TC-USR-011"),
+        ),
+        pytest.param(
+            "",
+            "administrador deve ser 'true' ou 'false'",
+            marks=pytest.mark.tc_id("TC-USR-012"),
+        ),
     ],
 )
 @pytest.mark.negative
@@ -341,6 +361,7 @@ def test_create_invalid_administrador_returns_400(
     user_factory: UserFactory,
     created_user_ids: set[str],
     invalid_value: str,
+    expected_message: str,
 ) -> None:
     # Arrange
     payload = user_factory.build(administrador=invalid_value)
@@ -351,6 +372,8 @@ def test_create_invalid_administrador_returns_400(
 
     # Assert
     assert_status(response, 400)
+    body = ValidationErrorResponse.model_validate(response.json())
+    assert body.root == {"administrador": expected_message}
 
 
 @pytest.mark.negative
@@ -369,6 +392,8 @@ def test_create_extra_property_returns_400(
 
     # Assert
     assert_status(response, 400)
+    body = ValidationErrorResponse.model_validate(response.json())
+    assert body.root == {"extra": "extra não é permitido"}
 
 
 @pytest.mark.negative
@@ -475,6 +500,8 @@ def test_create_empty_nome_returns_400(
 
     # Assert
     assert_status(response, 400)
+    body = ValidationErrorResponse.model_validate(response.json())
+    assert body.root == {"nome": "nome não pode ficar em branco"}
 
 
 @pytest.mark.negative
@@ -493,6 +520,8 @@ def test_create_empty_password_returns_400(
 
     # Assert
     assert_status(response, 400)
+    body = ValidationErrorResponse.model_validate(response.json())
+    assert body.root == {"password": "password não pode ficar em branco"}
 
 
 @pytest.mark.negative
@@ -510,6 +539,13 @@ def test_create_empty_body_returns_400(
 
     # Assert
     assert_status(response, 400)
+    body = ValidationErrorResponse.model_validate(response.json())
+    assert body.root == {
+        "nome": "nome é obrigatório",
+        "email": "email é obrigatório",
+        "password": "password é obrigatório",
+        "administrador": "administrador é obrigatório",
+    }
 
 
 @pytest.mark.negative
@@ -582,22 +618,26 @@ def test_update_duplicate_email_returns_400_and_message(
 
 
 @pytest.mark.parametrize(
-    "missing_field",
+    ("missing_field", "expected_message"),
     [
         pytest.param(
             "nome",
+            "nome é obrigatório",
             marks=pytest.mark.tc_id("TC-USR-033a"),
         ),
         pytest.param(
             "email",
+            "email é obrigatório",
             marks=pytest.mark.tc_id("TC-USR-033b"),
         ),
         pytest.param(
             "password",
+            "password é obrigatório",
             marks=pytest.mark.tc_id("TC-USR-033c"),
         ),
         pytest.param(
             "administrador",
+            "administrador é obrigatório",
             marks=pytest.mark.tc_id("TC-USR-033d"),
         ),
     ],
@@ -608,6 +648,7 @@ def test_update_missing_required_field_returns_400(
     user_factory: UserFactory,
     created_user_ids: set[str],
     missing_field: str,
+    expected_message: str,
 ) -> None:
     # Arrange
     existing_payload = user_factory.build()
@@ -625,6 +666,8 @@ def test_update_missing_required_field_returns_400(
 
     # Assert
     assert_status(response, 400)
+    body = ValidationErrorResponse.model_validate(response.json())
+    assert body.root == {missing_field: expected_message}
 
 
 @pytest.mark.negative
@@ -649,6 +692,8 @@ def test_update_extra_property_returns_400(
 
     # Assert
     assert_status(response, 400)
+    body = ValidationErrorResponse.model_validate(response.json())
+    assert body.root == {"extra": "extra não é permitido"}
 
 
 @pytest.mark.negative

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, RootModel
 
 
 class CreateUserResponse(BaseModel):
@@ -68,3 +68,7 @@ class EmailValidationErrorResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: str
+
+
+class ValidationErrorResponse(RootModel[dict[str, str]]):
+    pass
