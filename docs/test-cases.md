@@ -78,4 +78,11 @@ None. All planned cases are implemented.
 - **429 rate limit.** Do not provoke it on the public server.
 - **Deleting a user that has a cart** (400, with `idCarrinho`). It needs login, products and carts, so it belongs to a future phase that covers those endpoints.
 - **Ordering of the list** (most recently registered or edited first). Other people also create users on the public server, which makes it unstable.
-- **Observation:** `GET` returns the `password` field in plain text. It is the documented behavior of this practice API, but it would be a finding in a real system.
+
+## Observations
+
+Behaviors that the tests document as they are today, but that would be findings in a real system. The tests that cover them carry the `known_issue` marker (`pytest -m known_issue`).
+
+- **TC-USR-028:** a user can be created with an e-mail that differs only by letter case from an existing one (201). A real system would likely treat these as duplicates.
+- **TC-USR-031:** `PUT /usuarios/{_id}` with an ID that does not exist creates a new user (201) with a different `_id`, instead of failing or using the ID from the URL.
+- **Plain-text password:** `GET` returns the `password` field in plain text. It is the documented behavior of this practice API.
